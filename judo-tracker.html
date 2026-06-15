@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi Judo — Bitácora</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22Mi%20Judo%22,%22short_name%22:%22Mi%20Judo%22,%22display%22:%22standalone%22,%22start_url%22:%22.%22,%22background_color%22:%22%23EFEAE0%22,%22theme_color%22:%221E2A23%22}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFEAE0;
+    --paper:#FBF9F4;
+    --ink:#1E2A23;
+    --ink-soft:#4A584F;
+    --muted:#8C9A8F;
+    --line:#DCD5C5;
+    --accent:#C9A227;
+    --accent-ink:#3A2E08;
+    --belt-blanco:#FBFBF8;
+    --belt-blanco-b:#C9C2AE;
+    --belt-amarillo:#F2C230;
+    --belt-naranja:#E8782D;
+    --belt-verde:#4F7942;
+    --belt-azul:#2E5C8A;
+    --belt-marron:#6F4A2E;
+    --belt-negro:#1A1A1A;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:78px;
+    min-height:100vh;
+  }
+  .display{font-family:'Archivo Black',sans-serif; letter-spacing:0.01em;}
+  .mono{font-family:'Roboto Mono',monospace;}
+
+  /* ---------- HEADER / BELT BAR ---------- */
+  header{
+    padding:18px 16px 14px;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:5;
+  }
+  .title-row{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px;}
+  .title-row h1{font-size:20px; margin:0; text-transform:uppercase;}
+  .title-row .subtitle{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.12em;}
+
+  .beltbar-wrap{padding:6px 0 2px;}
+  .beltbar{width:100%; height:46px; display:block; touch-action:manipulation;}
+  .belt-seg{cursor:pointer; transition:transform 0.15s ease;}
+  .belt-seg:active{transform:scaleY(1.08);}
+  .belt-label{
+    font-family:'Roboto Mono',monospace; font-size:9px; font-weight:700;
+    fill:var(--ink); text-anchor:middle; pointer-events:none;
+  }
+  .belt-current-name{
+    margin-top:6px; font-size:13px; color:var(--ink-soft); text-align:center;
+  }
+  .belt-current-name b{color:var(--ink);}
+
+  /* ---------- MAIN ---------- */
+  main{padding:14px 16px 24px; max-width:640px; margin:0 auto;}
+  .panel{display:none;}
+  .panel.active{display:block; animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  h2.section-title{
+    font-size:13px; text-transform:uppercase; letter-spacing:0.14em;
+    color:var(--ink-soft); margin:22px 0 10px; font-weight:700;
+  }
+  h2.section-title:first-child{margin-top:4px;}
+
+  .card{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; margin-bottom:10px;
+  }
+
+  /* ---------- TECHNIQUES ---------- */
+  .search-row{display:flex; gap:8px; margin-bottom:12px;}
+  .search-row input, .search-row select{
+    flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+    background:var(--paper); font-family:'Inter',sans-serif; font-size:14px; color:var(--ink);
+  }
+  .search-row select{flex:0 0 120px;}
+
+  .group-block{margin-bottom:6px;}
+  .group-head{
+    font-size:12px; text-transform:uppercase; letter-spacing:0.1em; color:var(--ink-soft);
+    margin:14px 0 6px; font-weight:700; display:flex; align-items:center; gap:8px;
+  }
+  .group-head .count{font-family:'Roboto Mono',monospace; font-weight:500; color:var(--muted);}
+
+  .tech-item{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border:1px solid var(--line); border-radius:12px;
+    background:var(--paper); margin-bottom:6px;
+  }
+  .tech-item .belt-dot{
+    width:14px; height:14px; border-radius:50%; flex:0 0 14px;
+    border:1px solid rgba(0,0,0,0.15);
+  }
+  .tech-item .names{flex:1; min-width:0;}
+  .tech-item .jp{font-weight:600; font-size:14px;}
+  .tech-item .es{font-size:12px; color:var(--ink-soft);}
+  .tech-item .belt-tag{
+    font-family:'Roboto Mono',monospace; font-size:10px; color:var(--ink-soft);
+    text-transform:uppercase; white-space:nowrap;
+  }
+  .tech-item.done{opacity:0.55;}
+  .tech-item .check{
+    width:22px; height:22px; border-radius:50%; border:2px solid var(--line);
+    flex:0 0 22px; display:flex; align-items:center; justify-content:center;
+    font-size:13px; cursor:pointer; background:transparent;
+  }
+  .tech-item .check.on{background:var(--belt-verde); border-color:var(--belt-verde); color:#fff;}
+
+  /* ---------- BELTS / REQUISITOS ---------- */
+  .belt-card{border-radius:var(--radius); padding:14px; margin-bottom:10px; border:1px solid var(--line);}
+  .belt-card .belt-head{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .belt-swatch{width:34px; height:34px; border-radius:10px; border:1px solid rgba(0,0,0,0.15); flex:0 0 34px;}
+  .belt-head .names{flex:1;}
+  .belt-head .kname{font-weight:700; font-size:15px;}
+  .belt-head .kcolor{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.08em;}
+  .belt-head .current-pill{
+    font-family:'Roboto Mono',monospace; font-size:10px; background:var(--accent);
+    color:var(--accent-ink); padding:3px 8px; border-radius:8px; font-weight:700;
+  }
+  .req-list{list-style:none; padding:0; margin:0; font-size:13px; line-height:1.6;}
+  .req-list li{padding:4px 0; border-bottom:1px dashed var(--line); display:flex; gap:8px; align-items:flex-start;}
+  .req-list li:last-child{border-bottom:none;}
+  .req-list li .bullet{color:var(--accent); font-weight:700; flex:0 0 14px;}
+  .req-list .req-text{flex:1;}
+  .req-list .remove{cursor:pointer; color:var(--muted); font-size:13px; flex:0 0 auto;}
+  .add-req{display:flex; gap:8px; margin-top:10px;}
+  .add-req input{flex:1; padding:8px 10px; border-radius:10px; border:1px solid var(--line); font-size:13px; background:var(--paper); color:var(--ink);}
+  .add-req button{
+    padding:8px 12px; border-radius:10px; border:none; background:var(--ink); color:var(--paper);
+    font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .set-current-btn{
+    margin-top:10px; width:100%; padding:9px; border-radius:10px; border:1px solid var(--line);
+    background:transparent; color:var(--ink); font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .note-box{
+    font-size:12px; color:var(--ink-soft); background:var(--paper); border:1px dashed var(--line);
+    border-radius:12px; padding:10px 12px; margin:10px 0 16px; line-height:1.5;
+  }
+
+  /* ---------- ENTRENAMIENTOS ---------- */
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;}
+  .form-grid .full{grid-column:1 / -1;}
+  label{font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); display:block; margin-bottom:4px;}
+  input, select, textarea{
+    width:100%; padding:9px 10px; border-radius:10px; border:1px solid var(--line);
+    background:var(--paper); font-family:'Inter',sans-serif; font-size:14px; color:var(--ink);
+  }
+  textarea{resize:vertical; min-height:54px;}
+  .chip-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .chip{
+    font-size:11px; padding:5px 10px; border-radius:999px; border:1px solid var(--line);
+    background:var(--paper); cursor:pointer; color:var(--ink-soft);
+  }
+  .chip.sel{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  .primary-btn{
+    width:100%; padding:12px; border-radius:12px; border:none; background:var(--ink);
+    color:var(--paper); font-weight:700; font-size:14px; cursor:pointer; margin-top:6px;
+  }
+  .log-entry{
+    border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:var(--paper);
+  }
+  .log-entry .top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;}
+  .log-entry .date{font-weight:700; font-size:13px;}
+  .log-entry .meta{font-family:'Roboto Mono',monospace; font-size:11px; color:var(--ink-soft);}
+  .log-entry .techs{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+  .log-entry .notes{font-size:12px; margin-top:4px;}
+  .log-entry .del{float:right; color:var(--muted); font-size:12px; cursor:pointer; background:none; border:none;}
+  .empty{font-size:13px; color:var(--muted); text-align:center; padding:18px 0;}
+
+  /* ---------- PROGRESO ---------- */
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;}
+  .stat-card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:14px; text-align:center;}
+  .stat-card .num{font-family:'Roboto Mono',monospace; font-size:26px; font-weight:700;}
+  .stat-card .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-top:4px;}
+  .bars{display:flex; align-items:flex-end; gap:6px; height:90px; padding:10px 4px 0;}
+  .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;}
+  .bar{width:100%; background:var(--belt-azul); border-radius:6px 6px 2px 2px; min-height:3px;}
+  .bar-col .wk{font-size:9px; color:var(--muted); margin-top:4px; font-family:'Roboto Mono',monospace;}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:fixed; bottom:0; left:0; right:0; background:var(--paper);
+    border-top:1px solid var(--line); display:flex; padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    z-index:10;
+  }
+  nav button{
+    flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
+    gap:3px; padding:6px 0; color:var(--muted); cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  nav button.active{color:var(--ink);}
+  nav button .ic{font-size:18px;}
+  nav button .lb{font-size:10px; text-transform:uppercase; letter-spacing:0.06em; font-weight:600;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-row">
+    <h1 class="display">Mi Judo</h1>
+    <div class="subtitle">Bitácora &amp; Gokyo</div>
+  </div>
+  <div class="beltbar-wrap">
+    <svg class="beltbar" viewBox="0 0 320 46" preserveAspectRatio="none" id="beltbar"></svg>
+    <div class="belt-current-name" id="beltCurrentName"></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- TÉCNICAS -->
+  <section class="panel active" id="panel-tecnicas">
+    <h2 class="section-title">Catálogo de técnicas (Gokyo + Katame-waza)</h2>
+    <div class="search-row">
+      <input type="text" id="techSearch" placeholder="Buscar técnica (ej: seoi, osae...)">
+      <select id="techBeltFilter">
+        <option value="">Todos</option>
+      </select>
+    </div>
+    <div id="techList"></div>
+    <div class="note-box">
+      Marca con ✓ las técnicas que ya dominas. Esto alimenta tu progreso. La asignación de técnica → cinturón es una referencia general; ajústala según lo que indique tu sensei.
+    </div>
+  </section>
+
+  <!-- CINTURONES -->
+  <section class="panel" id="panel-cinturones">
+    <h2 class="section-title">Requisitos por cinturón — Fed. de Judo de Chile</h2>
+    <div class="note-box">
+      Estructura general de Kyu usada en Chile (6º a 1º Kyu, luego Dan). Los requisitos detallados pueden variar según tu club/instructor — edítalos aquí para que coincidan con tu programa real.
+    </div>
+    <div id="beltList"></div>
+  </section>
+
+  <!-- ENTRENAMIENTOS -->
+  <section class="panel" id="panel-entrenos">
+    <h2 class="section-title">Registrar entrenamiento</h2>
+    <div class="card">
+      <div class="form-grid">
+        <div>
+          <label>Fecha</label>
+          <input type="date" id="logDate">
+        </div>
+        <div>
+          <label>Duración (min)</label>
+          <input type="number" id="logDuration" placeholder="60" min="0">
+        </div>
+        <div class="full">
+          <label>Tipo de sesión</label>
+          <select id="logType">
+            <option>Técnica (Uchikomi)</option>
+            <option>Randori</option>
+            <option>Competencia</option>
+            <option>Preparación física</option>
+            <option>Kata</option>
+          </select>
+        </div>
+        <div class="full">
+          <label>Técnicas trabajadas</label>
+          <input type="text" id="techPicker" placeholder="Escribe para buscar y agregar técnicas...">
+          <div class="chip-row" id="logTechChips"></div>
+        </div>
+        <div class="full">
+          <label>Notas</label>
+          <textarea id="logNotes" placeholder="Sensaciones, correcciones del sensei, objetivos..."></textarea>
+        </div>
+      </div>
+      <button class="primary-btn" id="saveLog">Guardar entrenamiento</button>
+    </div>
+
+    <h2 class="section-title">Historial</h2>
+    <div id="logList"></div>
+  </section>
+
+  <!-- PROGRESO -->
+  <section class="panel" id="panel-progreso">
+    <h2 class="section-title">Tu progreso</h2>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num mono" id="statSessions">0</div><div class="lbl">Sesiones totales</div></div>
+      <div class="stat-card"><div class="num mono" id="statHours">0</div><div class="lbl">Horas totales</div></div>
+      <div class="stat-card"><div class="num mono" id="statTechs">0</div><div class="lbl">Técnicas dominadas</div></div>
+      <div class="stat-card"><div class="num mono" id="statStreak">0</div><div class="lbl">Sesiones esta semana</div></div>
+    </div>
+
+    <h2 class="section-title">Últimas 8 semanas</h2>
+    <div class="card">
+      <div class="bars" id="weekBars"></div>
+    </div>
+
+    <h2 class="section-title">Cinturón actual</h2>
+    <div class="card">
+      <label>Selecciona tu cinturón actual</label>
+      <select id="currentBeltSelect"></select>
+    </div>
+
+    <div class="note-box">
+      Todos los datos se guardan únicamente en este dispositivo (almacenamiento local del navegador). Si cambias de teléfono o borras los datos del navegador, perderás tu historial — puedes exportarlo copiando este archivo junto a tus datos antes de hacerlo.
+    </div>
+  </section>
+
+</main>
+
+<nav>
+  <button class="active" data-panel="panel-tecnicas"><span class="ic">📖</span><span class="lb">Técnicas</span></button>
+  <button data-panel="panel-cinturones"><span class="ic">🥋</span><span class="lb">Cinturones</span></button>
+  <button data-panel="panel-entrenos"><span class="ic">📝</span><span class="lb">Entrenos</span></button>
+  <button data-panel="panel-progreso"><span class="ic">📈</span><span class="lb">Progreso</span></button>
+</nav>
+
+<script>
+/* =================== DATA =================== */
+const BELTS = [
+  {id:'6kyu', name:'6º Kyu', color:'Blanco', css:'var(--belt-blanco)', border:'var(--belt-blanco-b)', textDark:true},
+  {id:'5kyu', name:'5º Kyu', color:'Amarillo', css:'var(--belt-amarillo)', textDark:true},
+  {id:'4kyu', name:'4º Kyu', color:'Naranja', css:'var(--belt-naranja)', textDark:true},
+  {id:'3kyu', name:'3º Kyu', color:'Verde', css:'var(--belt-verde)', textDark:false},
+  {id:'2kyu', name:'2º Kyu', color:'Azul', css:'var(--belt-azul)', textDark:false},
+  {id:'1kyu', name:'1º Kyu', color:'Marrón', css:'var(--belt-marron)', textDark:false},
+  {id:'dan', name:'Dan', color:'Negro', css:'var(--belt-negro)', textDark:false},
+];
+
+const DEFAULT_REQS = {
+  '6kyu': [
+    'Caídas (ukemi): adelante, atrás y costados',
+    'Posturas y desplazamientos (shizentai, tsugi-ashi)',
+    'De-ashi-barai',
+    'Hiza-guruma',
+    'O-soto-gari',
+    'O-goshi',
+    'Kesa-gatame (control)',
+    'Vocabulario básico y saludo (rei)'
+  ],
+  '5kyu': [
+    'Sasae-tsurikomi-ashi',
+    'O-uchi-gari',
+    'Seoi-nage',
+    'Ko-soto-gari',
+    'Kata-gatame',
+    'Yoko-shiho-gatame',
+    'Nociones de Randori controlado'
+  ],
+  '4kyu': [
+    'Ko-uchi-gari',
+    'Koshi-guruma',
+    'Tsurikomi-goshi',
+    'Tai-otoshi',
+    'Kami-shiho-gatame',
+    'Kuzure-kesa-gatame',
+    'Participación en al menos 1 examen/clínica federada'
+  ],
+  '3kyu': [
+    'Harai-goshi',
+    'Uchi-mata',
+    'Okuri-ashi-barai',
+    'Tomoe-nage',
+    'Tate-shiho-gatame',
+    'Introducción a Nami-juji-jime',
+    'Conocimiento básico de reglamento de competencia'
+  ],
+  '2kyu': [
+    'Ashi-guruma',
+    'Hane-goshi',
+    'Sumi-gaeshi',
+    'Ura-nage',
+    'Kata-juji-jime',
+    'Ude-garami',
+    'Nage-no-kata (introducción, primeros grupos)'
+  ],
+  '1kyu': [
+    'Tani-otoshi',
+    'Yoko-guruma',
+    'Kata-guruma',
+    'Soto-makikomi',
+    'Hadaka-jime',
+    'Ude-hishigi-juji-gatame',
+    'Nage-no-kata completo',
+    'Tiempo mínimo de práctica y edad según reglamento vigente FEJUCHILE'
+  ],
+  'dan': [
+    'Dominio del Gokyo no Waza completo (40 técnicas)',
+    'Katame-no-kata y Nage-no-kata',
+    'Aprobación ante Jurado de Grado de la Federación',
+    'Puntaje de Shiai (competencias oficiales) según escala de edad',
+    'Antigüedad mínima desde 1º Kyu según reglamento FEJUCHILE vigente'
+  ]
+};
+
+// Técnicas: { jp, es, group, belt }
+const TECHNIQUES = [
+  // Grupo 1
+  {jp:'De-ashi-barai', es:'Barrido de tobillo avanzado', group:'Nage-waza · Grupo 1', belt:'6kyu'},
+  {jp:'Hiza-guruma', es:'Rueda de rodilla', group:'Nage-waza · Grupo 1', belt:'6kyu'},
+  {jp:'Sasae-tsurikomi-ashi', es:'Bloqueo de pie con tracción', group:'Nage-waza · Grupo 1', belt:'5kyu'},
+  {jp:'Uki-otoshi', es:'Caída flotante', group:'Nage-waza · Grupo 1', belt:'2kyu'},
+  {jp:'O-soto-gari', es:'Gran siega exterior', group:'Nage-waza · Grupo 1', belt:'6kyu'},
+  {jp:'O-goshi', es:'Gran cadera', group:'Nage-waza · Grupo 1', belt:'6kyu'},
+  {jp:'O-uchi-gari', es:'Gran siega interior', group:'Nage-waza · Grupo 1', belt:'5kyu'},
+  {jp:'Seoi-nage', es:'Lanzamiento de espalda/hombro', group:'Nage-waza · Grupo 1', belt:'5kyu'},
+  // Grupo 2
+  {jp:'Ko-soto-gari', es:'Pequeña siega exterior', group:'Nage-waza · Grupo 2', belt:'5kyu'},
+  {jp:'Ko-uchi-gari', es:'Pequeña siega interior', group:'Nage-waza · Grupo 2', belt:'4kyu'},
+  {jp:'Koshi-guruma', es:'Rueda de cadera', group:'Nage-waza · Grupo 2', belt:'4kyu'},
+  {jp:'Tsurikomi-goshi', es:'Cadera con tracción levantada', group:'Nage-waza · Grupo 2', belt:'4kyu'},
+  {jp:'Okuri-ashi-barai', es:'Barrido de pie lateral', group:'Nage-waza · Grupo 2', belt:'3kyu'},
+  {jp:'Tai-otoshi', es:'Caída de cuerpo', group:'Nage-waza · Grupo 2', belt:'4kyu'},
+  {jp:'Harai-goshi', es:'Barrido de cadera', group:'Nage-waza · Grupo 2', belt:'3kyu'},
+  {jp:'Uchi-mata', es:'Muslo interior', group:'Nage-waza · Grupo 2', belt:'3kyu'},
+  // Grupo 3
+  {jp:'Ko-soto-gake', es:'Pequeño gancho exterior', group:'Nage-waza · Grupo 3', belt:'dan'},
+  {jp:'Tsuri-goshi', es:'Cadera levantada', group:'Nage-waza · Grupo 3', belt:'dan'},
+  {jp:'Yoko-otoshi', es:'Caída lateral', group:'Nage-waza · Grupo 3', belt:'2kyu'},
+  {jp:'Ashi-guruma', es:'Rueda de pierna', group:'Nage-waza · Grupo 3', belt:'2kyu'},
+  {jp:'Hane-goshi', es:'Cadera de resorte', group:'Nage-waza · Grupo 3', belt:'2kyu'},
+  {jp:'Harai-tsurikomi-ashi', es:'Barrido de pie con tracción', group:'Nage-waza · Grupo 3', belt:'dan'},
+  {jp:'Tomoe-nage', es:'Lanzamiento circular (sacrificio)', group:'Nage-waza · Grupo 3', belt:'3kyu'},
+  {jp:'Kata-guruma', es:'Rueda de hombros', group:'Nage-waza · Grupo 3', belt:'1kyu'},
+  // Grupo 4
+  {jp:'Sumi-gaeshi', es:'Vuelco de esquina', group:'Nage-waza · Grupo 4', belt:'2kyu'},
+  {jp:'Tani-otoshi', es:'Caída del valle', group:'Nage-waza · Grupo 4', belt:'1kyu'},
+  {jp:'Hane-makikomi', es:'Envolvente de resorte', group:'Nage-waza · Grupo 4', belt:'dan'},
+  {jp:'Sukui-nage', es:'Lanzamiento de cuchara', group:'Nage-waza · Grupo 4', belt:'dan'},
+  {jp:'Utsuri-goshi', es:'Cambio de cadera', group:'Nage-waza · Grupo 4', belt:'dan'},
+  {jp:'O-guruma', es:'Gran rueda', group:'Nage-waza · Grupo 4', belt:'dan'},
+  {jp:'Soto-makikomi', es:'Envolvente exterior', group:'Nage-waza · Grupo 4', belt:'1kyu'},
+  {jp:'Uki-waza', es:'Técnica flotante (sacrificio)', group:'Nage-waza · Grupo 4', belt:'dan'},
+  // Grupo 5
+  {jp:'O-soto-guruma', es:'Gran rueda exterior', group:'Nage-waza · Grupo 5', belt:'dan'},
+  {jp:'Yoko-wakare', es:'Separación lateral', group:'Nage-waza · Grupo 5', belt:'dan'},
+  {jp:'Yoko-guruma', es:'Rueda lateral', group:'Nage-waza · Grupo 5', belt:'1kyu'},
+  {jp:'Ushiro-goshi', es:'Cadera trasera', group:'Nage-waza · Grupo 5', belt:'dan'},
+  {jp:'Ura-nage', es:'Lanzamiento hacia atrás', group:'Nage-waza · Grupo 5', belt:'2kyu'},
+  {jp:'Sumi-otoshi', es:'Caída de esquina', group:'Nage-waza · Grupo 5', belt:'dan'},
+  {jp:'Yoko-gake', es:'Gancho lateral', group:'Nage-waza · Grupo 5', belt:'dan'},
+  // Katame-waza
+  {jp:'Kesa-gatame', es:'Control de solapa (bufanda)', group:'Katame-waza · Osae-komi', belt:'6kyu'},
+  {jp:'Kata-gatame', es:'Control de hombro', group:'Katame-waza · Osae-komi', belt:'5kyu'},
+  {jp:'Kami-shiho-gatame', es:'Control superior de cuatro puntos', group:'Katame-waza · Osae-komi', belt:'4kyu'},
+  {jp:'Kuzure-kesa-gatame', es:'Variante de control de solapa', group:'Katame-waza · Osae-komi', belt:'4kyu'},
+  {jp:'Yoko-shiho-gatame', es:'Control lateral de cuatro puntos', group:'Katame-waza · Osae-komi', belt:'5kyu'},
+  {jp:'Tate-shiho-gatame', es:'Control a caballo', group:'Katame-waza · Osae-komi', belt:'3kyu'},
+  {jp:'Nami-juji-jime', es:'Estrangulación cruzada normal', group:'Katame-waza · Shime', belt:'3kyu'},
+  {jp:'Kata-juji-jime', es:'Estrangulación cruzada media', group:'Katame-waza · Shime', belt:'2kyu'},
+  {jp:'Gyaku-juji-jime', es:'Estrangulación cruzada invertida', group:'Katame-waza · Shime', belt:'dan'},
+  {jp:'Hadaka-jime', es:'Estrangulación desnuda (sin agarre)', group:'Katame-waza · Shime', belt:'1kyu'},
+  {jp:'Okuri-eri-jime', es:'Estrangulación de solapa deslizante', group:'Katame-waza · Shime', belt:'dan'},
+  {jp:'Ude-garami', es:'Luxación de brazo enrollada', group:'Katame-waza · Kansetsu', belt:'2kyu'},
+  {jp:'Ude-hishigi-juji-gatame', es:'Luxación de codo en cruz', group:'Katame-waza · Kansetsu', belt:'1kyu'},
+  {jp:'Ude-hishigi-ude-gatame', es:'Luxación de brazo recto', group:'Katame-waza · Kansetsu', belt:'dan'},
+];
+
+/* =================== STORAGE =================== */
+const STORE_KEY = 'mijudo_v1';
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {currentBelt:'6kyu', doneTechs:[], logs:[], reqs:JSON.parse(JSON.stringify(DEFAULT_REQS))};
+}
+let data = loadData();
+if(!data.reqs) data.reqs = JSON.parse(JSON.stringify(DEFAULT_REQS));
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+/* =================== NAV =================== */
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.panel).classList.add('active');
+  });
+});
+
+/* =================== BELT BAR (signature element) =================== */
+function renderBeltBar(){
+  const svg = document.getElementById('beltbar');
+  const w = 320, h = 46, segW = w/BELTS.length;
+  let html = '';
+  BELTS.forEach((b,i)=>{
+    const x = i*segW;
+    const isCurrent = b.id === data.currentBelt;
+    html += `<rect class="belt-seg" data-belt="${b.id}" x="${x+1}" y="6" width="${segW-2}" height="22" rx="4"
+              fill="${b.css}" stroke="${b.border||'rgba(0,0,0,0.18)'}" stroke-width="${isCurrent?2.5:1}"
+              ${isCurrent? 'stroke-dasharray="0"':''}></rect>`;
+    html += `<text class="belt-label" x="${x+segW/2}" y="40">${b.color.slice(0,3).toUpperCase()}</text>`;
+    if(isCurrent){
+      html += `<polygon points="${x+segW/2-6},2 ${x+segW/2+6},2 ${x+segW/2},10" fill="var(--accent)"></polygon>`;
+    }
+  });
+  svg.innerHTML = html;
+  svg.querySelectorAll('.belt-seg').forEach(seg=>{
+    seg.addEventListener('click', ()=>{
+      document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      document.querySelector('nav button[data-panel="panel-cinturones"]').classList.add('active');
+      document.getElementById('panel-cinturones').classList.add('active');
+      const target = document.querySelector(`.belt-card[data-belt="${seg.dataset.belt}"]`);
+      if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+  const cb = BELTS.find(b=>b.id===data.currentBelt);
+  document.getElementById('beltCurrentName').innerHTML = `Cinturón actual: <b>${cb.color} · ${cb.name}</b>`;
+}
+
+/* =================== TÉCNICAS =================== */
+function beltById(id){ return BELTS.find(b=>b.id===id); }
+
+function renderTechBeltFilter(){
+  const sel = document.getElementById('techBeltFilter');
+  BELTS.forEach(b=>{
+    const opt = document.createElement('option');
+    opt.value = b.id; opt.textContent = b.color;
+    sel.appendChild(opt);
+  });
+}
+
+function renderTechniques(){
+  const q = document.getElementById('techSearch').value.trim().toLowerCase();
+  const beltFilter = document.getElementById('techBeltFilter').value;
+  const container = document.getElementById('techList');
+  container.innerHTML = '';
+
+  const groups = [...new Set(TECHNIQUES.map(t=>t.group))];
+  groups.forEach(g=>{
+    let items = TECHNIQUES.filter(t=>t.group===g);
+    if(beltFilter) items = items.filter(t=>t.belt===beltFilter);
+    if(q) items = items.filter(t=> t.jp.toLowerCase().includes(q) || t.es.toLowerCase().includes(q));
+    if(items.length===0) return;
+
+    const block = document.createElement('div');
+    block.className = 'group-block';
+    block.innerHTML = `<div class="group-head">${g} <span class="count">(${items.length})</span></div>`;
+    items.forEach(t=>{
+      const b = beltById(t.belt);
+      const done = data.doneTechs.includes(t.jp);
+      const row = document.createElement('div');
+      row.className = 'tech-item' + (done?' done':'');
+      row.innerHTML = `
+        <div class="belt-dot" style="background:${b.css}; border-color:${b.border||'rgba(0,0,0,0.15)'}"></div>
+        <div class="names">
+          <div class="jp">${t.jp}</div>
+          <div class="es">${t.es}</div>
+        </div>
+        <div class="belt-tag">${b.color}</div>
+        <button class="check ${done?'on':''}" title="Marcar como dominada">${done?'✓':''}</button>
+      `;
+      row.querySelector('.check').addEventListener('click', ()=>{
+        const idx = data.doneTechs.indexOf(t.jp);
+        if(idx>=0) data.doneTechs.splice(idx,1); else data.doneTechs.push(t.jp);
+        save(); renderTechniques(); renderProgress();
+      });
+      block.appendChild(row);
+    });
+    container.appendChild(block);
+  });
+
+  if(container.innerHTML===''){
+    container.innerHTML = '<div class="empty">No se encontraron técnicas con ese filtro.</div>';
+  }
+}
+document.getElementById('techSearch').addEventListener('input', renderTechniques);
+document.getElementById('techBeltFilter').addEventListener('change', renderTechniques);
+
+/* =================== CINTURONES =================== */
+function renderBelts(){
+  const container = document.getElementById('beltList');
+  container.innerHTML = '';
+  BELTS.forEach(b=>{
+    const card = document.createElement('div');
+    card.className = 'belt-card';
+    card.dataset.belt = b.id;
+    card.style.background = 'var(--paper)';
+    const isCurrent = b.id===data.currentBelt;
+    card.innerHTML = `
+      <div class="belt-head">
+        <div class="belt-swatch" style="background:${b.css}; border-color:${b.border||'rgba(0,0,0,0.15)'}"></div>
+        <div class="names">
+          <div class="kname">${b.name} — Cinturón ${b.color}</div>
+          <div class="kcolor">${b.id==='dan' ? 'Cinturón negro y superiores' : 'Grado Kyu'}</div>
+        </div>
+        ${isCurrent? '<div class="current-pill">ACTUAL</div>' : ''}
+      </div>
+      <ul class="req-list"></ul>
+      <div class="add-req">
+        <input type="text" placeholder="Agregar requisito propio...">
+        <button>Añadir</button>
+      </div>
+      ${!isCurrent ? '<button class="set-current-btn">Marcar como mi cinturón actual</button>' : ''}
+    `;
+    const list = card.querySelector('.req-list');
+    (data.reqs[b.id]||[]).forEach((r,i)=>{
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="bullet">›</span><span class="req-text">${r}</span><span class="remove">✕</span>`;
+      li.querySelector('.remove').addEventListener('click', ()=>{
+        data.reqs[b.id].splice(i,1); save(); renderBelts();
+      });
+      list.appendChild(li);
+    });
+    const addInput = card.querySelector('.add-req input');
+    const addBtn = card.querySelector('.add-req button');
+    addBtn.addEventListener('click', ()=>{
+      const v = addInput.value.trim();
+      if(!v) return;
+      if(!data.reqs[b.id]) data.reqs[b.id]=[];
+      data.reqs[b.id].push(v);
+      save(); renderBelts();
+    });
+    addInput.addEventListener('keydown', e=>{ if(e.key==='Enter') addBtn.click(); });
+
+    if(!isCurrent){
+      card.querySelector('.set-current-btn').addEventListener('click', ()=>{
+        data.currentBelt = b.id; save(); renderBelts(); renderBeltBar(); renderProgress(); renderCurrentBeltSelect();
+      });
+    }
+    container.appendChild(card);
+  });
+}
+
+/* =================== ENTRENAMIENTOS =================== */
+let selectedLogTechs = [];
+document.getElementById('logDate').valueAsDate = new Date();
+
+function renderTechPicker(){
+  const input = document.getElementById('techPicker');
+  input.addEventListener('input', ()=>{
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll('#logTechChips .suggestion').forEach(e=>e.remove());
+    if(!q) return;
+    const matches = TECHNIQUES.filter(t=>t.jp.toLowerCase().includes(q) && !selectedLogTechs.includes(t.jp)).slice(0,5);
+    matches.forEach(t=>{
+      const chip = document.createElement('span');
+      chip.className = 'chip suggestion';
+      chip.textContent = '+ '+t.jp;
+      chip.addEventListener('click', ()=>{
+        selectedLogTechs.push(t.jp);
+        input.value=''; renderLogChips();
+      });
+      document.getElementById('logTechChips').appendChild(chip);
+    });
+  });
+}
+function renderLogChips(){
+  const wrap = document.getElementById('logTechChips');
+  wrap.querySelectorAll('.suggestion').forEach(e=>e.remove());
+  wrap.querySelectorAll('.selected').forEach(e=>e.remove());
+  selectedLogTechs.forEach((t,i)=>{
+    const chip = document.createElement('span');
+    chip.className = 'chip sel selected';
+    chip.textContent = t+' ✕';
+    chip.addEventListener('click', ()=>{ selectedLogTechs.splice(i,1); renderLogChips(); });
+    wrap.appendChild(chip);
+  });
+}
+renderTechPicker();
+
+document.getElementById('saveLog').addEventListener('click', ()=>{
+  const date = document.getElementById('logDate').value;
+  const duration = parseInt(document.getElementById('logDuration').value||'0',10);
+  const type = document.getElementById('logType').value;
+  const notes = document.getElementById('logNotes').value.trim();
+  if(!date){ alert('Selecciona una fecha'); return; }
+  data.logs.unshift({date, duration, type, techs:[...selectedLogTechs], notes});
+  selectedLogTechs = [];
+  document.getElementById('logDuration').value='';
+  document.getElementById('logNotes').value='';
+  renderLogChips();
+  save(); renderLogs(); renderProgress();
+});
+
+function renderLogs(){
+  const container = document.getElementById('logList');
+  container.innerHTML = '';
+  if(data.logs.length===0){
+    container.innerHTML = '<div class="empty">Aún no registras entrenamientos. ¡Agrega el primero arriba!</div>';
+    return;
+  }
+  data.logs.forEach((log, i)=>{
+    const el = document.createElement('div');
+    el.className = 'log-entry';
+    const d = new Date(log.date+'T00:00:00');
+    const dateStr = d.toLocaleDateString('es-CL', {weekday:'short', day:'numeric', month:'short'});
+    el.innerHTML = `
+      <div class="top">
+        <span class="date">${dateStr}</span>
+        <span class="meta">${log.duration} min · ${log.type}</span>
+        <button class="del">eliminar</button>
+      </div>
+      ${log.techs.length? `<div class="techs">Técnicas: ${log.techs.join(', ')}</div>`:''}
+      ${log.notes? `<div class="notes">${log.notes}</div>`:''}
+    `;
+    el.querySelector('.del').addEventListener('click', ()=>{
+      data.logs.splice(i,1); save(); renderLogs(); renderProgress();
+    });
+    container.appendChild(el);
+  });
+}
+
+/* =================== PROGRESO =================== */
+function renderCurrentBeltSelect(){
+  const sel = document.getElementById('currentBeltSelect');
+  sel.innerHTML = '';
+  BELTS.forEach(b=>{
+    const opt = document.createElement('option');
+    opt.value = b.id; opt.textContent = `${b.name} — ${b.color}`;
+    if(b.id===data.currentBelt) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', ()=>{
+    data.currentBelt = sel.value; save(); renderBeltBar(); renderBelts(); renderProgress();
+  });
+}
+
+function renderProgress(){
+  document.getElementById('statSessions').textContent = data.logs.length;
+  const totalMin = data.logs.reduce((s,l)=>s+(l.duration||0),0);
+  document.getElementById('statHours').textContent = (totalMin/60).toFixed(1);
+  document.getElementById('statTechs').textContent = `${data.doneTechs.length}/${TECHNIQUES.length}`;
+
+  // sesiones esta semana
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+  startOfWeek.setHours(0,0,0,0);
+  const thisWeek = data.logs.filter(l=> new Date(l.date+'T00:00:00') >= startOfWeek).length;
+  document.getElementById('statStreak').textContent = thisWeek;
+
+  // últimas 8 semanas
+  const bars = document.getElementById('weekBars');
+  bars.innerHTML = '';
+  const counts = [];
+  for(let i=7;i>=0;i--){
+    const wkStart = new Date(startOfWeek);
+    wkStart.setDate(wkStart.getDate() - i*7);
+    const wkEnd = new Date(wkStart);
+    wkEnd.setDate(wkEnd.getDate()+7);
+    const c = data.logs.filter(l=>{
+      const d = new Date(l.date+'T00:00:00');
+      return d>=wkStart && d<wkEnd;
+    }).length;
+    counts.push({c, label: (i===0)?'Hoy': `-${i}`});
+  }
+  const max = Math.max(1, ...counts.map(c=>c.c));
+  counts.forEach(c=>{
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    const h = Math.max(3, (c.c/max)*80);
+    col.innerHTML = `<div class="bar" style="height:${h}px"></div><div class="wk">${c.label}</div>`;
+    bars.appendChild(col);
+  });
+}
+
+/* =================== INIT =================== */
+renderBeltBar();
+renderTechBeltFilter();
+renderTechniques();
+renderBelts();
+renderLogs();
+renderCurrentBeltSelect();
+renderProgress();
+</script>
+</body>
+</html>
